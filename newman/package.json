@@ -1,0 +1,14 @@
+{
+  "name": "postman-api-tests-runner",
+  "version": "1.0.0",
+  "description": "Newman runner for Postman API test collections",
+  "scripts": {
+    "test:team1-a:qa": "newman run ../collections/team-1/project-a/project-a-api.collection.json -e ~/.postman/environments/team1-project-a-qa.postman_environment.json --reporters cli,json --reporter-json-export ../test-results/team-1/project-a/qa/result.json",
+    "test:team1-b:qa": "newman run ../collections/team-1/project-b/project-b-api.collection.json -e ~/.postman/environments/team1-project-b-qa.postman_environment.json --reporters cli,json --reporter-json-export ../test-results/team-1/project-b/qa/result.json",
+    "test:team2-c:qa": "newman run ../collections/team-2/project-c/project-c-api.collection.json -e ~/.postman/environments/team2-project-c-qa.postman_environment.json --reporters cli,json --reporter-json-export ../test-results/team-2/project-c/qa/result.json"
+  },
+  "dependencies": {
+    "newman": "^6.0.0",
+    "newman-reporter-htmlextra": "^1.23.0"
+  }
+}

@@ -1,0 +1,74 @@
+name: Newman API Tests
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'collections/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'collections/**'
+  workflow_dispatch:
+    inputs:
+      team:
+        description: 'Team to test (team-1 or team-2)'
+        required: true
+        default: 'team-1'
+      project:
+        description: 'Project to test (project-a, project-b, project-c)'
+        required: true
+        default: 'project-a'
+      environment:
+        description: 'Target environment (qa, sit, prod)'
+        required: true
+        default: 'qa'
+
+jobs:
+  test-qa:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - team: team-1
+            project: project-a
+            collection: collections/team-1/project-a/project-a-api.collection.json
+          - team: team-1
+            project: project-b
+            collection: collections/team-1/project-b/project-b-api.collection.json
+          - team: team-2
+            project: project-c
+            collection: collections/team-2/project-c/project-c-api.collection.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Newman
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Run Newman - QA
+        env:
+          BASE_URL: ${{ secrets[format('QA_{0}_{1}_BASE_URL', matrix.team, matrix.project)] }}
+          API_KEY: ${{ secrets[format('QA_{0}_{1}_API_KEY', matrix.team, matrix.project)] }}
+        run: |
+          newman run ${{ matrix.collection }} \
+            --env-var "base_url=$BASE_URL" \
+            --env-var "api_key=$API_KEY" \
+            --env-var "environment=qa" \
+            --reporters cli,json \
+            --reporter-json-export test-results/${{ matrix.team }}/${{ matrix.project }}/qa/result-${{ github.run_number }}.json
+
+      - name: Upload QA Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-results-${{ matrix.team }}-${{ matrix.project }}
+          path: test-results/${{ matrix.team }}/${{ matrix.project }}/qa/
+
+      - name: Commit Results
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "postman-ci-bot"
+          git config user.email "postman-ci-bot@org.local"
+          git add test-results/
+          git commit -m "CI: QA test results for ${{ matrix.team }}/${{ matrix.project }} [run #${{ github.run_number }}]" || echo "No changes to commit"
+          git push || echo "Push failed - results saved as artifact"

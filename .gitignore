@@ -1,0 +1,21 @@
+# Postman environment files (contain secrets)
+*.postman_environment.json
+
+# Node modules
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Newman HTML reports (optional - uncomment if not tracking)
+# test-results/**/*.html
+
+# Local env overrides
+.env
+.env.local
+.env.*.local
