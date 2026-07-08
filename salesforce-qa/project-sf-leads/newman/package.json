@@ -1,0 +1,13 @@
+{
+  "name": "salesforce-qa-project-sf-leads-runner",
+  "version": "1.0.0",
+  "description": "Newman runner for salesforce-qa/project-sf-leads",
+  "scripts": {
+    "test:qa": "newman run ../collections/**/*.collection.json --reporters cli,json --reporter-json-export ../test-results/qa/result.json",
+    "test:sit": "newman run ../collections/**/*.collection.json --reporters cli,json --reporter-json-export ../test-results/sit/result.json"
+  },
+  "dependencies": {
+    "newman": "^6.0.0",
+    "newman-reporter-htmlextra": "^1.23.0"
+  }
+}
