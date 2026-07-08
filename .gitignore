@@ -12,9 +12,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Newman HTML reports (optional - uncomment if not tracking)
-# test-results/**/*.html
-
 # Local env overrides
 .env
 .env.local

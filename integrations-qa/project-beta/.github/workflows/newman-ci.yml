@@ -1,0 +1,65 @@
+name: Newman - integrations-qa/project-beta
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'integrations-qa/project-beta/collections/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'integrations-qa/project-beta/collections/**'
+
+jobs:
+  test-changed-collections:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Newman
+        run: npm install -g newman
+
+      - name: Run only changed collections
+        env:
+          BASE_URL: ${{ secrets.QA_BASE_URL }}
+          API_KEY: ${{ secrets.QA_API_KEY }}
+        run: |
+          CHANGED=$(git diff --name-only origin/main...HEAD \
+            | grep 'integrations-qa/project-beta/collections/.*\.collection\.json$' || true)
+
+          if [ -z "$CHANGED" ]; then
+            echo "No collection changes in integrations-qa/project-beta. Skipping."
+            exit 0
+          fi
+
+          echo "Changed collections:"
+          echo "$CHANGED"
+          echo ""
+
+          FAILED=0
+          for COLLECTION in $CHANGED; do
+            echo "========================================="
+            echo "Running: $COLLECTION"
+            echo "========================================="
+            newman run "$COLLECTION" \
+              --env-var "base_url=$BASE_URL" \
+              --env-var "api_key=$API_KEY" \
+              --env-var "environment=qa" \
+              --reporters cli,json || FAILED=1
+          done
+
+          if [ "$FAILED" -eq 1 ]; then
+            echo "One or more collections failed."
+            exit 1
+          fi
+
+      - name: Commit Results
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "postman-ci-bot-integrations-qa"
+          git config user.email "postman-ci-bot-integrations-qa@org.local"
+          git add integrations-qa/project-beta/test-results/ || true
+          git commit -m "CI: results for integrations-qa/project-beta [#${{ github.run_number }}]" || echo "No changes"
+          git push || echo "Results saved as artifact"
